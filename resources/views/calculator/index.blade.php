@@ -14,7 +14,7 @@
             <div class="col-md-7">
               <div class="calculator">
                 <div class="display-wrap mb-2">
-                  <input id="display" class="form-control text-end fs-4" readonly value="{{ $expression ?? '0' }}">
+                  <input id="display" class="form-control text-end fs-4" readonly value="{{ old('result', $expression ?? '0') }}">
                 </div>
                 <div class="btn-grid">
                   <button type="button" class="btn btn-light btn-lg btn-key" data-action="clear">C</button>
@@ -64,24 +64,25 @@
                   <h6 class="mb-2">Session History</h6>
                   <div style="max-height:320px; overflow:auto;">
                     @if(!empty($sessionHistory))
-                      @foreach($sessionHistory as $h)
+                      @foreach($sessionHistory as $index => $h)
                         <div class="d-flex justify-content-between align-items-center py-1 border-bottom">
                           <div>
-                            <div>{{ $h['expression'] }}</div>
+                            <div>{{ $h['expression'] }} = <strong>{{ $h['result'] }}</strong></div>
                             <small class="text-muted">{{ $h['time'] }}</small>
                           </div>
                           <div class="text-end">
-                            <div><strong>{{ $h['result'] }}</strong></div>
-                            @if(!empty($h['saved']))
-                              <small class="text-success">Saved</small>
-                            @else
-                              <form method="POST" action="{{ route('calculator.save') }}">
-                                @csrf
-                                <input type="hidden" name="expression" value="{{ $h['expression'] }}">
-                                <input type="hidden" name="result" value="{{ $h['result'] }}">
-                                <button class="btn btn-sm btn-outline-primary" type="submit">Save</button>
-                              </form>
-                            @endif
+                            <div class="btn-group">
+                                <a href="{{ route('calculator.recover', $index) }}" class="btn btn-sm btn-outline-info">Recover</a>
+                                @if(!$h['saved'])
+                                <form method="POST" action="{{ route('calculator.save') }}" class="d-inline">
+                                    @csrf
+                                    <input type="hidden" name="expression" value="{{ $h['expression'] }}">
+                                    <input type="hidden" name="result" value="{{ $h['result'] }}">
+                                    <button class="btn btn-sm btn-outline-primary" type="submit">Save</button>
+                                </form>
+                                @endif
+                                <a href="{{ route('calculator.session.delete', $index) }}" class="btn btn-sm btn-outline-danger">Delete</a>
+                            </div>
                           </div>
                         </div>
                       @endforeach
@@ -100,10 +101,15 @@
                       @foreach($savedHistory as $s)
                         <div class="d-flex justify-content-between align-items-center py-1 border-bottom">
                           <div>
-                            <div>{{ $s->expression }}</div>
+                            <div>{{ $s->expression }} = <strong>{{ $s->result }}</strong></div>
                             <small class="text-muted">{{ $s->created_at }}</small>
                           </div>
-                          <div><strong>{{ $s->result }}</strong></div>
+                          <div class="text-end">
+                               <div class="btn-group">
+                                  <a href="{{ route('calculator.saved.recover', $s->id) }}" class="btn btn-sm btn-outline-info">Recover</a>
+                                  <a href="{{ route('calculator.saved.delete', $s->id) }}" class="btn btn-sm btn-outline-danger">Delete</a>
+                              </div>
+                          </div>
                         </div>
                       @endforeach
                     @else
@@ -143,10 +149,12 @@
   const inputOp = document.getElementById('inputOp');
   const form = document.getElementById('calcForm');
 
-  const initialA = @json($a ?? '');
-  const initialB = @json($b ?? '');
-  const initialOp = @json($op ?? '');
-  const initialExpression = @json($expression ?? '');
+  const initialA = @json(old('a', $a ?? ''));
+  const initialB = @json(old('b', $b ?? ''));
+  const initialOp = @json(old('op', $op ?? ''));
+  const initialExpression = @json(old('expression', $expression ?? ''));
+  const initialResult = @json(old('result', $result ?? ''));
+
 
   let a = '';
   let b = '';
@@ -159,7 +167,11 @@
 
   function initFromServer(){
     if (initialExpression) {
-      updateDisplay(initialExpression);
+        if(initialResult) {
+            updateDisplay(initialResult);
+        } else {
+            updateDisplay(initialExpression);
+        }
     }
     if (initialA !== '') {
       a = initialA;

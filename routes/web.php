@@ -16,4 +16,10 @@ Route::middleware('auth')->group(function () {
     Route::get('calculator', [CalculatorController::class, 'index'])->name('calculator');
     Route::post('calculator/calc', [CalculatorController::class, 'calculate'])->name('calculator.calc');
     Route::post('calculator/save', [CalculatorController::class, 'save'])->name('calculator.save');
+
+    Route::get('calculator/recover/{index}', [CalculatorController::class, 'recover'])->name('calculator.recover');
+    Route::get('calculator/session/delete/{index}', [CalculatorController::class, 'deleteSessionHistory'])->name('calculator.session.delete');
+
+    Route::get('calculator/saved/recover/{id}', [CalculatorController::class, 'recoverSavedHistory'])->name('calculator.saved.recover');
+    Route::get('calculator/saved/delete/{id}', [CalculatorController::class, 'deleteSavedHistory'])->name('calculator.saved.delete');
 });
